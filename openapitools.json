@@ -1,0 +1,20 @@
+{
+  "generator-cli": {
+    "version": "7.2.0",
+    "generators": {
+      "typescript-fetch": {
+        "generatorName": "typescript-fetch",
+        "output": "./src/generated",
+        "glob": "./openapi.json",
+        "additionalProperties": {
+          "supportsES6": true,
+          "npmName": "@karmalicious/karma-api-js",
+          "npmVersion": "0.1.0",
+          "typescriptThreePlus": true,
+          "withInterfaces": true,
+          "useSingleRequestParameter": true
+        }
+      }
+    }
+  }
+}

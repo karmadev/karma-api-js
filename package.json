@@ -6,7 +6,7 @@
   "types": "dist/index.d.ts",
   "scripts": {
     "generate": "openapi-generator-cli generate -i ./openapi.json -g typescript-fetch -o ./src/generated --additional-properties=supportsES6=true,npmName=@karmalicious/karma-api-js,npmVersion=0.1.0,typescriptThreePlus=true --skip-validate-spec",
-    "fetch-spec": "curl -s http://localhost:8080/docs/json > openapi.json || curl -s https://common-api-dev.karmalicious.com/docs/json > openapi.json",
+    "fetch-spec": "curl -s http://localhost:8081/openapi.json > openapi.json || curl -s https://common-api-dev.karmalicious.com/openapi.json > openapi.json",
     "build": "npm run fetch-spec && npm run generate && tsc",
     "test": "jest",
     "lint": "eslint src --ext .ts",

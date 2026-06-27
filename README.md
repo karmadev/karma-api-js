@@ -1,147 +1,85 @@
 # @karmalicious/karma-api-js
 
-Official JavaScript/TypeScript SDK for the Karma Common API.
+Official JavaScript/TypeScript SDK for the [Karma Common API](https://docs.karma.life).
 
 ## Installation
 
 ```bash
 npm install @karmalicious/karma-api-js
-# or
-yarn add @karmalicious/karma-api-js
 ```
 
 ## Quick Start
 
 ```typescript
-import { Configuration, InventoryApi } from '@karmalicious/karma-api-js'
+import { createKarmaClient } from '@karmalicious/karma-api-js'
 
-// Initialize configuration
-const config = new Configuration({
-  basePath: 'https://common-api.karmalicious.com',
+const client = createKarmaClient({
   apiKey: 'karma_live_your_api_key_here',
-  headers: {
-    'X-API-Key': 'karma_live_your_api_key_here'
-  }
+  locationId: 1234,
 })
-
-// Create API instances
-const inventoryApi = new InventoryApi(config)
-
-// Use the API
-async function getInventory() {
-  try {
-    const response = await inventoryApi.getInventoryItems({
-      locationId: 100,
-      page: 1,
-      limit: 50
-    })
-    console.log(response)
-  } catch (error) {
-    console.error('Error fetching inventory:', error)
-  }
-}
-
-getInventory()
 ```
 
-## Available APIs
+## Surplus
 
-- **InventoryApi** - Menu items, products, and modifiers
-- **OrdersApi** - Customer orders and order management
-- **SchedulesApi** - Operating hours and special schedules
-- **ChannelsApi** - Sales channels (dine-in, takeaway, delivery)
-- **MenuLayoutsApi** - Menu structure and organization
-- **WebhooksApi** - Webhook subscriptions and event notifications
-- **ApiKeysApi** - Authentication keys and permissions
-- **VariantGroupsApi** - Product options and modifiers
-- **CustomTagsApi** - Labels and categorization
-- **CoursingsApi** - Multi-course meal sequencing
-- **AlertsApi** - System notifications and warnings
-- **TablesApi** - Restaurant table management
-- **TableGroupsApi** - Table grouping and floor plans
-- **LocationMapsApi** - Floor plans and seating layouts
-- **TabsApi** - Customer tabs and running bills
-- **TerminalsApi** - Payment terminal management
-- **VouchersApi** - Discount vouchers and promotions
-- **ArticlesApi** - Changelog and release notes
+Push surplus items from your POS in one call — the SDK handles item find-or-create, date resolution, and quantity upsert automatically.
 
-## Authentication
-
-All API requests require an API key. You can generate API keys through the Karma Merchant Dashboard.
+### Add surplus
 
 ```typescript
-const config = new Configuration({
-  basePath: 'https://common-api.karmalicious.com',
-  headers: {
-    'X-API-Key': 'your_api_key_here'
-  }
+const result = await client.surplus.add({
+  item: {
+    externalId: 'sku-pasta-bolognese',
+    title: 'Pasta Bolognese',
+    basePriceCents: 12900,
+    category: 'FOOD',
+    allergens: ['GLUTEN', 'MILK'],
+  },
+  quantity: 5,
+  discountPercentage: 50,
+  date: '2024-12-20',
 })
+
+console.log(result.surplusEntry.id) // surplus entry ID
+console.log(result.item.created)    // true if item was newly created
+```
+
+### List, update, delete
+
+```typescript
+// All entries (all dates), includes externalId + status
+const entries = await client.surplus.list()
+const filtered = await client.surplus.list({ from: '2024-12-20', to: '2024-12-22' })
+
+// Update quantity or discount
+await client.surplus.update(88421, { ministock: 3 })
+await client.surplus.update(88421, { ministock: 3, discountPercentage: 70 })
+
+// Delete
+await client.surplus.delete(88421)
 ```
 
 ## Error Handling
 
 ```typescript
-import { ResponseError } from '@karmalicious/karma-api-js'
+import { KarmaError } from '@karmalicious/karma-api-js'
 
 try {
-  const response = await inventoryApi.getInventoryItems({ locationId: 100 })
-} catch (error) {
-  if (error instanceof ResponseError) {
-    const errorBody = await error.response.json()
-    console.error('API Error:', errorBody)
-  } else {
-    console.error('Unexpected error:', error)
+  await client.surplus.add({ ... })
+} catch (err) {
+  if (err instanceof KarmaError) {
+    console.error(err.status, err.code, err.message)
   }
-}
-```
-
-## TypeScript Support
-
-This SDK is written in TypeScript and provides full type definitions for all API endpoints and models.
-
-```typescript
-import { InventoryItem, CreateOrderRequest } from '@karmalicious/karma-api-js'
-
-const item: InventoryItem = {
-  id: 123,
-  title: 'Burger',
-  basePrice: 9900, // prices in cents
-  // ... fully typed!
 }
 ```
 
 ## Environments
 
 ```typescript
-// Production
-const prodConfig = new Configuration({
-  basePath: 'https://common-api.karmalicious.com',
-  headers: { 'X-API-Key': 'karma_live_...' }
-})
-
-// Development
-const devConfig = new Configuration({
-  basePath: 'https://common-api-dev.karmalicious.com',
-  headers: { 'X-API-Key': 'karma_dev_...' }
-})
-
-// Local
-const localConfig = new Configuration({
-  basePath: 'http://localhost:8080',
-  headers: { 'X-API-Key': 'karma_dev_...' }
+const client = createKarmaClient({
+  apiKey: 'karma_dev_...',
+  locationId: 1234,
+  baseUrl: 'https://common-api.development.karma.life',
 })
 ```
 
-## Documentation
-
-Full API documentation is available at:
-- Production: https://common-api.karmalicious.com/docs
-- Development: https://common-api-dev.karmalicious.com/docs
-
-## License
-
-MIT
-
-## Support
-
-For support, email dev@karmalicious.com or visit our [GitHub repository](https://github.com/karmadev/karma-api-js).
+See [docs.karma.life](https://docs.karma.life) for the full API reference.

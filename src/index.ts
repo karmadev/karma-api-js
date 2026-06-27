@@ -1,69 +1,60 @@
 /**
  * @karmalicious/karma-api-js
- * Official JavaScript/TypeScript SDK for Karma Common API
+ * Official JavaScript/TypeScript SDK for the Karma Common API.
+ *
+ * Currently covers the Helpers surface — ergonomic wrappers for external POS
+ * integrations. New helpers will be added here as the surface grows.
  */
 
-// Export all generated APIs and models
-export * from './generated/src'
+import { KarmaClientConfig } from './types'
+import { SurplusClient } from './surplus'
 
-// Re-export commonly used types for convenience
+export { KarmaError } from './types'
 export type {
-  Configuration,
-  ConfigurationParameters,
-} from './generated/src/runtime'
+  KarmaClientConfig,
+  SurplusEntry,
+  SurplusEntryWithItem,
+  SurplusItem,
+  SurplusItemSpec,
+  SurplusStatus,
+  AddSurplusInput,
+  AddSurplusResult,
+  UpdateSurplusInput,
+  ListSurplusOptions,
+} from './types'
 
-// Helper function to create a configured client
-export function createKarmaClient(config: {
-  apiKey: string
-  baseUrl?: string
-}) {
-  const {
-    Configuration,
-    InventoryApi,
-    OrdersApi,
-    SchedulesApi,
-    ChannelsApi,
-    MenuLayoutsApi,
-    WebhooksApi,
-    APIKeysApi,
-    VariantGroupsApi,
-    CustomTagsApi,
-    CoursingsApi,
-    AlertsApi,
-    TablesApi,
-    TableGroupsApi,
-    LocationMapsApi,
-    TabsApi,
-    TerminalsApi,
-    VouchersApi,
-    ArticlesApi,
-  } = require('./generated/src')
+export interface KarmaClient {
+  surplus: SurplusClient
+}
 
-  const configuration = new Configuration({
-    basePath: config.baseUrl || 'https://common-api.karmalicious.com',
-    headers: {
-      'X-API-Key': config.apiKey,
-    },
-  })
+/**
+ * Create a Karma API client scoped to a single location.
+ *
+ * @example
+ * ```typescript
+ * import { createKarmaClient } from '@karmalicious/karma-api-js'
+ *
+ * const client = createKarmaClient({
+ *   apiKey: 'karma_live_your_key_here',
+ *   locationId: 1234,
+ * })
+ *
+ * // Push surplus from your POS
+ * await client.surplus.add({
+ *   item: { externalId: 'sku-pasta', title: 'Pasta Bolognese', basePriceCents: 12900 },
+ *   quantity: 5,
+ *   discountPercentage: 50,
+ *   date: '2024-12-20',
+ * })
+ *
+ * // List all surplus
+ * const entries = await client.surplus.list()
+ * ```
+ */
+export function createKarmaClient(config: KarmaClientConfig): KarmaClient {
+  const baseUrl = (config.baseUrl ?? 'https://common-api.karma.life').replace(/\/$/, '')
 
   return {
-    inventory: new InventoryApi(configuration),
-    orders: new OrdersApi(configuration),
-    schedules: new SchedulesApi(configuration),
-    channels: new ChannelsApi(configuration),
-    menuLayouts: new MenuLayoutsApi(configuration),
-    webhooks: new WebhooksApi(configuration),
-    apiKeys: new APIKeysApi(configuration),
-    variantGroups: new VariantGroupsApi(configuration),
-    customTags: new CustomTagsApi(configuration),
-    coursings: new CoursingsApi(configuration),
-    alerts: new AlertsApi(configuration),
-    tables: new TablesApi(configuration),
-    tableGroups: new TableGroupsApi(configuration),
-    locationMaps: new LocationMapsApi(configuration),
-    tabs: new TabsApi(configuration),
-    terminals: new TerminalsApi(configuration),
-    vouchers: new VouchersApi(configuration),
-    articles: new ArticlesApi(configuration),
+    surplus: new SurplusClient(baseUrl, config.apiKey, config.locationId),
   }
 }
